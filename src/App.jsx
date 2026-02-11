@@ -9,6 +9,7 @@ import About from './pages/About'
 import Blog from './pages/Blog'
 import BlogDetail from './pages/BlogDetail'
 import Contact from './pages/Contact'
+import Gallery from './pages/Gallery'
 import Login from './pages/admin/Login'
 import Dashboard from './pages/admin/Dashboard'
 import AllPosts from './pages/admin/AllPosts'
@@ -59,6 +60,14 @@ function App() {
           element={
             <PublicLayout>
               <BlogDetail />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/gallery"
+          element={
+            <PublicLayout>
+              <Gallery />
             </PublicLayout>
           }
         />
