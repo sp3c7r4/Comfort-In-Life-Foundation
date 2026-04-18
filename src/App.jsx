@@ -15,6 +15,7 @@ import Dashboard from './pages/admin/Dashboard'
 import AllPosts from './pages/admin/AllPosts'
 import PostForm from './pages/admin/PostForm'
 import Categories from './pages/admin/Categories'
+import GalleryManager from './pages/admin/GalleryManager'
 
 function PublicLayout({ children }) {
   return (
@@ -96,6 +97,7 @@ function App() {
           <Route path="posts/new" element={<PostForm />} />
           <Route path="posts/edit/:id" element={<PostForm />} />
           <Route path="categories" element={<Categories />} />
+          <Route path="gallery" element={<GalleryManager />} />
         </Route>
       </Routes>
     </AdminProvider>

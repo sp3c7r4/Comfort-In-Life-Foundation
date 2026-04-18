@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
 import api from '../services/api'
 
 const AdminContext = createContext()
@@ -19,51 +20,59 @@ export const AdminProvider = ({ children }) => {
   const [categories, setCategories] = useState([])
   const navigate = useNavigate()
 
-  // Check for existing session on mount
   useEffect(() => {
     const checkAuth = async () => {
-      const token = localStorage.getItem('admin_token')
-      const userData = localStorage.getItem('admin_user')
-      
-      if (token && userData) {
-        try {
-          setUser(JSON.parse(userData))
-          // Verify token is still valid
-          await api.verifyAuth()
-        } catch (error) {
-          // Token invalid, clear storage
-          localStorage.removeItem('admin_token')
-          localStorage.removeItem('admin_user')
-          setUser(null)
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (session?.user) {
+          setUser({
+            _id: session.user.id,
+            email: session.user.email,
+            name: session.user.user_metadata?.name || session.user.email.split('@')[0],
+            role: 'admin',
+          })
         }
+      } catch (error) {
+        console.error('Auth check failed:', error)
+      } finally {
+        setLoading(false)
       }
-      setLoading(false)
     }
-    
+
     checkAuth()
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        setUser({
+          _id: session.user.id,
+          email: session.user.email,
+          name: session.user.user_metadata?.name || session.user.email.split('@')[0],
+          role: 'admin',
+        })
+      } else {
+        setUser(null)
+      }
+    })
+
+    return () => subscription.unsubscribe()
   }, [])
 
   const login = async (email, password) => {
     try {
       const response = await api.login(email, password)
-      const { token, user } = response.data
-      
-      localStorage.setItem('admin_token', token)
-      localStorage.setItem('admin_user', JSON.stringify(user))
-      setUser(user)
-      
+      const { user: userData } = response.data
+      setUser(userData)
       return { success: true }
     } catch (error) {
       return {
         success: false,
-        error: error.response?.data?.message || error.message || 'Login failed. Please check your credentials.'
+        error: error.response?.data?.message || error.message || 'Login failed. Please check your credentials.',
       }
     }
   }
 
-  const logout = () => {
-    localStorage.removeItem('admin_token')
-    localStorage.removeItem('admin_user')
+  const logout = async () => {
+    await supabase.auth.signOut()
     setUser(null)
     navigate('/admin/login')
   }
@@ -105,4 +114,3 @@ export const AdminProvider = ({ children }) => {
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>
 }
-

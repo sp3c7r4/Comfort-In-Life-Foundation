@@ -163,12 +163,11 @@ const Home = () => {
       {/* IMPACT STATS BAR */}
       <section className="relative -mt-16 z-10 pb-8">
         <div className="container-custom">
-          <div className="glass-light rounded-2xl shadow-xl p-6 md:p-8 grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+          <div className="glass-light rounded-2xl shadow-xl p-6 md:p-8 grid grid-cols-1 sm:grid-cols-3 gap-6 md:gap-8">
             {[
               { end: 500, suffix: '+', label: 'Lives Impacted', color: '#b79458', icon: Heart },
               { end: 15, suffix: '', label: 'Communities Served', color: '#47a5af', icon: MapPin },
               { end: 8, suffix: '', label: 'Active Programs', color: '#b79458', icon: BookOpen },
-              { end: 5, suffix: '+', label: 'Years of Service', color: '#47a5af', icon: Award },
             ].map((stat) => (
               <div key={stat.label} className="text-center group">
                 <div className="flex justify-center mb-3">

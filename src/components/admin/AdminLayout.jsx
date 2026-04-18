@@ -6,6 +6,7 @@ import {
   FileText,
   Plus,
   FolderTree,
+  Image,
   Settings,
   LogOut,
   Menu,
@@ -24,6 +25,7 @@ const AdminLayout = () => {
     { path: '/admin/posts', label: 'All Posts', icon: FileText },
     { path: '/admin/posts/new', label: 'Add New', icon: Plus },
     { path: '/admin/categories', label: 'Categories', icon: FolderTree },
+    { path: '/admin/gallery', label: 'Gallery', icon: Image },
   ]
 
   const handleLogout = () => {

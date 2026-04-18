@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAdmin } from '../../contexts/AdminContext'
+import { supabase } from '../../lib/supabase'
 import api from '../../services/api'
-import { FileText, CheckCircle, Edit, FolderTree, Plus, Eye, ArrowRight } from 'lucide-react'
+import { FileText, CheckCircle, Edit, FolderTree, Image, Plus, Eye, ArrowRight } from 'lucide-react'
 import Card from '../../components/common/Card'
 
 const Dashboard = () => {
@@ -12,6 +13,7 @@ const Dashboard = () => {
     publishedPosts: 0,
     draftPosts: 0,
     totalCategories: 0,
+    totalImages: 0,
   })
 
   useEffect(() => {
@@ -24,14 +26,26 @@ const Dashboard = () => {
   }
 
   useEffect(() => {
+    const fetchGalleryCount = async () => {
+      try {
+        const { count } = await supabase
+          .from('gallery_images')
+          .select('*', { count: 'exact', head: true })
+        setStats((prev) => ({ ...prev, totalImages: count || 0 }))
+      } catch {
+        // Gallery table may not exist yet
+      }
+    }
     if (posts && categories) {
-      setStats({
+      setStats((prev) => ({
+        ...prev,
         totalPosts: posts.length,
         publishedPosts: posts.filter((p) => p.status === 'published').length,
         draftPosts: posts.filter((p) => p.status === 'draft').length,
         totalCategories: categories.length,
-      })
+      }))
     }
+    fetchGalleryCount()
   }, [posts, categories])
 
   const recentPosts = posts.slice(0, 5)
@@ -53,7 +67,7 @@ const Dashboard = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
         <Card className="border-l-4" style={{ borderLeftColor: '#47a5af' }}>
           <div className="flex items-center justify-between">
             <div>
@@ -109,6 +123,20 @@ const Dashboard = () => {
             </div>
           </div>
         </Card>
+
+        <Card className="border-l-4" style={{ borderLeftColor: '#47a5af' }}>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Gallery Images</p>
+              <p className="text-3xl font-bold" style={{ color: '#13362e' }}>
+                {stats.totalImages}
+              </p>
+            </div>
+            <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ backgroundColor: '#47a5af20' }}>
+              <Image size={24} style={{ color: '#47a5af' }} />
+            </div>
+          </div>
+        </Card>
       </div>
 
       {/* Quick Actions */}
@@ -127,6 +155,13 @@ const Dashboard = () => {
           style={{ borderColor: '#13362e', color: '#13362e' }}
         >
           Manage Categories
+        </Link>
+        <Link
+          to="/admin/gallery"
+          className="px-6 py-3 rounded-lg font-semibold border-2 transition-all duration-300 hover:shadow-lg"
+          style={{ borderColor: '#47a5af', color: '#47a5af' }}
+        >
+          Manage Gallery
         </Link>
       </div>
 

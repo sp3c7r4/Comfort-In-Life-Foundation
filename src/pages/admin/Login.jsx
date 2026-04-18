@@ -98,8 +98,8 @@ const Login = () => {
                   {...register('password', {
                     required: 'Password is required',
                     minLength: {
-                      value: 8,
-                      message: 'Password must be at least 8 characters',
+                      value: 6,
+                      message: 'Password must be at least 6 characters',
                     },
                   })}
                   className={`w-full pl-10 pr-4 py-3 rounded-lg border ${
@@ -149,11 +149,8 @@ const Login = () => {
             </button>
           </form>
 
-          {/* Demo Credentials */}
-          <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-            <p className="text-xs text-gray-600 mb-2 font-semibold">Demo Credentials:</p>
-            <p className="text-xs text-gray-600">Email: admin@comfortinlight.org</p>
-            <p className="text-xs text-gray-600">Password: admin123</p>
+          <div className="mt-6 p-4 bg-gray-50 rounded-lg text-center">
+            <p className="text-xs text-gray-500">Sign in with your admin credentials</p>
           </div>
         </div>
       </div>

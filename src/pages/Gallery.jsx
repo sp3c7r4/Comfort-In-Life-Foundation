@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import AnimatedSection from '../components/common/AnimatedSection'
+import { supabase } from '../lib/supabase'
 import { X, ChevronLeft, ChevronRight, ZoomIn, Camera } from 'lucide-react'
 
 import img1 from "./../assets/1.jpeg"
@@ -25,7 +26,7 @@ import g12 from "./../assets/WhatsApp Image 2026-01-15 at 14.22.53 (1).jpeg"
 import g13 from "./../assets/WhatsApp Image 2026-01-15 at 14.22.53.jpeg"
 import g14 from "./../assets/WhatsApp Image 2026-01-15 at 14.22.54.jpeg"
 
-const allImages = [
+const staticImages = [
   { src: img1, caption: 'Community Outreach Program', category: 'Programs' },
   { src: img2, caption: 'Women Empowerment Workshop', category: 'Empowerment' },
   { src: img3, caption: 'Youth Skills Training', category: 'Youth' },
@@ -48,11 +49,35 @@ const allImages = [
   { src: g14, caption: 'Empowerment Celebration', category: 'Empowerment' },
 ]
 
-const categories = ['All', ...new Set(allImages.map(img => img.category))]
-
 const Gallery = () => {
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [lightboxIndex, setLightboxIndex] = useState(null)
+  const [allImages, setAllImages] = useState(staticImages)
+
+  useEffect(() => {
+    const fetchDynamicImages = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('gallery_images')
+          .select('*')
+          .order('created_at', { ascending: false })
+
+        if (!error && data?.length) {
+          const dynamicImages = data.map((img) => ({
+            src: img.url,
+            caption: img.caption,
+            category: img.category,
+          }))
+          setAllImages([...dynamicImages, ...staticImages])
+        }
+      } catch {
+        // Supabase not configured yet — just use static images
+      }
+    }
+    fetchDynamicImages()
+  }, [])
+
+  const categories = ['All', ...new Set(allImages.map((img) => img.category))]
 
   const filteredImages = selectedCategory === 'All'
     ? allImages
@@ -63,7 +88,6 @@ const Gallery = () => {
   const nextImage = () => setLightboxIndex((prev) => (prev + 1) % filteredImages.length)
   const prevImage = () => setLightboxIndex((prev) => (prev - 1 + filteredImages.length) % filteredImages.length)
 
-  // Keyboard navigation
   const handleKeyDown = (e) => {
     if (lightboxIndex === null) return
     if (e.key === 'Escape') closeLightbox()
@@ -128,7 +152,7 @@ const Gallery = () => {
             <AnimatePresence>
               {filteredImages.map((image, index) => (
                 <motion.div
-                  key={image.src}
+                  key={image.src + index}
                   layout
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -147,7 +171,6 @@ const Gallery = () => {
                     }`}
                     loading="lazy"
                   />
-                  {/* Hover overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-500 flex flex-col justify-end p-4 md:p-5">
                     <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
                       <span className="text-gold text-xs font-semibold tracking-wider uppercase">{image.category}</span>
@@ -182,7 +205,6 @@ const Gallery = () => {
             className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
             onClick={closeLightbox}
           >
-            {/* Close button */}
             <button
               onClick={closeLightbox}
               className="absolute top-6 right-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors z-10"
@@ -190,7 +212,6 @@ const Gallery = () => {
               <X size={24} />
             </button>
 
-            {/* Prev button */}
             <button
               onClick={(e) => { e.stopPropagation(); prevImage() }}
               className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors z-10"
@@ -198,7 +219,6 @@ const Gallery = () => {
               <ChevronLeft size={28} />
             </button>
 
-            {/* Next button */}
             <button
               onClick={(e) => { e.stopPropagation(); nextImage() }}
               className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors z-10"
@@ -206,7 +226,6 @@ const Gallery = () => {
               <ChevronRight size={28} />
             </button>
 
-            {/* Image */}
             <motion.div
               key={lightboxIndex}
               initial={{ opacity: 0, scale: 0.9 }}

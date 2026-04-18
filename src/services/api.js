@@ -1,253 +1,302 @@
-import axios from 'axios'
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
-
-const api = axios.create({
-  baseURL: API_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
-
-// Add token to requests
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('admin_token')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error) => {
-    return Promise.reject(error)
-  }
-)
-
-// Handle token expiration
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('admin_token')
-      localStorage.removeItem('admin_user')
-      window.location.href = '/admin/login'
-    }
-    return Promise.reject(error)
-  }
-)
-
-// Mock data for development (replace with real API calls)
-const mockPosts = [
-  {
-    _id: '1',
-    title: 'Empowering 50 Women Through Skills Training',
-    slug: 'empowering-50-women-through-skills-training',
-    excerpt: 'Last month, we completed our tailoring and fashion design program...',
-    content: '<p>Full content here...</p>',
-    featuredImage: {
-      url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&h=630&fit=crop',
-      alt: 'Women empowerment program',
-    },
-    categories: [{ _id: '1', name: 'Women Empowerment', slug: 'women-empowerment' }],
-    tags: ['training', 'empowerment'],
-    author: { name: 'Dr. Sarah Johnson', id: '1' },
-    status: 'published',
-    publishDate: '2024-01-15',
-    createdAt: '2024-01-15',
-    updatedAt: '2024-01-15',
-    views: 150,
-  },
-  {
-    _id: '2',
-    title: 'Youth Mentorship Program Success Stories',
-    slug: 'youth-mentorship-program-success-stories',
-    excerpt: 'Meet James and Sarah, two of our youth mentorship program graduates...',
-    content: '<p>Full content here...</p>',
-    featuredImage: {
-      url: 'https://images.unsplash.com/photo-1529390079861-591de354faf5?w=1200&h=630&fit=crop',
-      alt: 'Youth development program',
-    },
-    categories: [{ _id: '2', name: 'Youth Development', slug: 'youth-development' }],
-    tags: ['mentorship', 'youth'],
-    author: { name: 'Michael Adebayo', id: '2' },
-    status: 'published',
-    publishDate: '2024-01-10',
-    createdAt: '2024-01-10',
-    updatedAt: '2024-01-10',
-    views: 120,
-  },
-  {
-    _id: '3',
-    title: 'Breaking Barriers: Our Poverty Alleviation Impact',
-    slug: 'breaking-barriers-our-poverty-alleviation-impact',
-    excerpt: 'Through our community support initiatives, we\'ve helped 200 families...',
-    content: '<p>Full content here...</p>',
-    featuredImage: {
-      url: 'https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=1200&h=630&fit=crop',
-      alt: 'Community support',
-    },
-    categories: [{ _id: '3', name: 'Impact Stories', slug: 'impact-stories' }],
-    tags: ['poverty', 'community'],
-    author: { name: 'Amina Hassan', id: '3' },
-    status: 'draft',
-    publishDate: null,
-    createdAt: '2024-01-05',
-    updatedAt: '2024-01-05',
-    views: 0,
-  },
-]
-
-const mockCategories = [
-  { _id: '1', name: 'Women Empowerment', slug: 'women-empowerment', description: 'Programs focused on empowering women', color: '#b79458', postCount: 5 },
-  { _id: '2', name: 'Youth Development', slug: 'youth-development', description: 'Youth programs and mentorship', color: '#47a5af', postCount: 3 },
-  { _id: '3', name: 'Impact Stories', slug: 'impact-stories', description: 'Success stories and impact reports', color: '#13362e', postCount: 4 },
-  { _id: '4', name: 'News', slug: 'news', description: 'Foundation news and updates', color: '#47a5af', postCount: 2 },
-]
+import { supabase } from '../lib/supabase'
+import { uploadToCloudinary } from '../lib/cloudinary'
 
 // Authentication
 const login = async (email, password) => {
-  // Mock login - replace with real API call
-  if (email === 'admin@comfortinlight.org' && password === 'admin123') {
-    const token = 'mock-jwt-token-' + Date.now()
-    const user = {
-      _id: '1',
-      email: 'admin@comfortinlight.org',
-      name: 'Admin User',
-      role: 'admin',
-    }
-    return { data: { token, user } }
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) throw { response: { data: { message: error.message } } }
+  return {
+    data: {
+      token: data.session.access_token,
+      user: {
+        _id: data.user.id,
+        email: data.user.email,
+        name: data.user.user_metadata?.name || data.user.email.split('@')[0],
+        role: 'admin',
+      },
+    },
   }
-  throw { response: { data: { message: 'Invalid email or password' } } }
 }
 
 const verifyAuth = async () => {
-  // Mock verify - replace with real API call
-  const token = localStorage.getItem('admin_token')
-  if (token) {
-    return { data: { valid: true } }
-  }
-  throw new Error('Not authenticated')
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) throw new Error('Not authenticated')
+  return { data: { valid: true } }
+}
+
+const logout = async () => {
+  await supabase.auth.signOut()
 }
 
 // Posts
 const getPosts = async (filters = {}) => {
-  // Mock - replace with real API call
-  let filteredPosts = [...mockPosts]
-  
+  let query = supabase
+    .from('posts')
+    .select('*, post_categories(categories(*))')
+    .order('created_at', { ascending: false })
+
   if (filters.status && filters.status !== 'all') {
-    filteredPosts = filteredPosts.filter(p => p.status === filters.status)
+    query = query.eq('status', filters.status)
   }
-  
+
   if (filters.search) {
-    const searchLower = filters.search.toLowerCase()
-    filteredPosts = filteredPosts.filter(p => 
-      p.title.toLowerCase().includes(searchLower) ||
-      p.excerpt.toLowerCase().includes(searchLower)
-    )
+    query = query.or(`title.ilike.%${filters.search}%,excerpt.ilike.%${filters.search}%`)
   }
-  
-  return { data: filteredPosts }
+
+  const { data, error } = await query
+  if (error) throw error
+
+  const posts = (data || []).map((post) => ({
+    _id: post.id,
+    title: post.title,
+    slug: post.slug,
+    excerpt: post.excerpt,
+    content: post.content,
+    featuredImage: post.featured_image_url ? { url: post.featured_image_url, alt: post.title } : null,
+    categories: post.post_categories?.map((pc) => ({
+      _id: pc.categories.id,
+      name: pc.categories.name,
+      slug: pc.categories.slug,
+      color: pc.categories.color,
+    })) || [],
+    tags: post.tags || [],
+    author: { name: post.author_name || 'Admin', id: post.author_id },
+    status: post.status,
+    publishDate: post.publish_date,
+    createdAt: post.created_at,
+    updatedAt: post.updated_at,
+    views: post.views || 0,
+  }))
+
+  return { data: posts }
 }
 
 const getPost = async (id) => {
-  // Mock - replace with real API call
-  const post = mockPosts.find(p => p._id === id)
-  if (!post) throw { response: { status: 404 } }
+  const { data, error } = await supabase
+    .from('posts')
+    .select('*, post_categories(categories(*))')
+    .eq('id', id)
+    .single()
+
+  if (error) throw { response: { status: 404 } }
+
+  const post = {
+    _id: data.id,
+    title: data.title,
+    slug: data.slug,
+    excerpt: data.excerpt,
+    content: data.content,
+    featuredImage: data.featured_image_url ? { url: data.featured_image_url, alt: data.title } : null,
+    categories: data.post_categories?.map((pc) => ({
+      _id: pc.categories.id,
+      name: pc.categories.name,
+      slug: pc.categories.slug,
+      color: pc.categories.color,
+    })) || [],
+    tags: data.tags || [],
+    author: { name: data.author_name || 'Admin', id: data.author_id },
+    status: data.status,
+    publishDate: data.publish_date,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    views: data.views || 0,
+  }
+
   return { data: post }
 }
 
 const createPost = async (postData) => {
-  // Mock - replace with real API call
-  const newPost = {
-    _id: Date.now().toString(),
-    ...postData,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    views: 0,
+  const { data: { session } } = await supabase.auth.getSession()
+
+  const { data, error } = await supabase
+    .from('posts')
+    .insert({
+      title: postData.title,
+      slug: postData.slug,
+      excerpt: postData.excerpt,
+      content: postData.content,
+      featured_image_url: postData.featuredImage?.url || null,
+      tags: typeof postData.tags === 'string' ? postData.tags.split(',').map((t) => t.trim()) : postData.tags,
+      status: postData.status || 'draft',
+      publish_date: postData.status === 'published' ? postData.publishDate || new Date().toISOString() : null,
+      author_id: session?.user?.id,
+      author_name: postData.author?.name || 'Admin',
+    })
+    .select()
+    .single()
+
+  if (error) throw error
+
+  if (postData.categories?.length) {
+    const categoryLinks = postData.categories.map((catId) => ({
+      post_id: data.id,
+      category_id: catId,
+    }))
+    await supabase.from('post_categories').insert(categoryLinks)
   }
-  mockPosts.unshift(newPost)
-  return { data: newPost }
+
+  return { data: { _id: data.id, ...postData } }
 }
 
 const updatePost = async (id, postData) => {
-  // Mock - replace with real API call
-  const index = mockPosts.findIndex(p => p._id === id)
-  if (index === -1) throw { response: { status: 404 } }
-  mockPosts[index] = { ...mockPosts[index], ...postData, updatedAt: new Date().toISOString() }
-  return { data: mockPosts[index] }
+  const { error } = await supabase
+    .from('posts')
+    .update({
+      title: postData.title,
+      slug: postData.slug,
+      excerpt: postData.excerpt,
+      content: postData.content,
+      featured_image_url: postData.featuredImage?.url || null,
+      tags: typeof postData.tags === 'string' ? postData.tags.split(',').map((t) => t.trim()) : postData.tags,
+      status: postData.status || 'draft',
+      publish_date: postData.status === 'published' ? postData.publishDate || new Date().toISOString() : null,
+      author_name: postData.author?.name || 'Admin',
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+
+  if (error) throw error
+
+  await supabase.from('post_categories').delete().eq('post_id', id)
+  if (postData.categories?.length) {
+    const categoryLinks = postData.categories.map((catId) => ({
+      post_id: id,
+      category_id: catId,
+    }))
+    await supabase.from('post_categories').insert(categoryLinks)
+  }
+
+  return { data: { _id: id, ...postData } }
 }
 
 const deletePost = async (id) => {
-  // Mock - replace with real API call
-  const index = mockPosts.findIndex(p => p._id === id)
-  if (index === -1) throw { response: { status: 404 } }
-  mockPosts.splice(index, 1)
+  await supabase.from('post_categories').delete().eq('post_id', id)
+  const { error } = await supabase.from('posts').delete().eq('id', id)
+  if (error) throw error
   return { data: { success: true } }
 }
 
 // Categories
 const getCategories = async () => {
-  // Mock - replace with real API call
-  return { data: mockCategories }
+  const { data, error } = await supabase
+    .from('categories')
+    .select('*, post_categories(count)')
+    .order('name')
+
+  if (error) throw error
+
+  const categories = (data || []).map((cat) => ({
+    _id: cat.id,
+    name: cat.name,
+    slug: cat.slug,
+    description: cat.description,
+    color: cat.color,
+    postCount: cat.post_categories?.[0]?.count || 0,
+  }))
+
+  return { data: categories }
 }
 
 const getCategory = async (id) => {
-  // Mock - replace with real API call
-  const category = mockCategories.find(c => c._id === id)
-  if (!category) throw { response: { status: 404 } }
-  return { data: category }
+  const { data, error } = await supabase.from('categories').select('*').eq('id', id).single()
+  if (error) throw { response: { status: 404 } }
+  return {
+    data: {
+      _id: data.id,
+      name: data.name,
+      slug: data.slug,
+      description: data.description,
+      color: data.color,
+    },
+  }
 }
 
 const createCategory = async (categoryData) => {
-  // Mock - replace with real API call
-  const newCategory = {
-    _id: Date.now().toString(),
-    ...categoryData,
-    postCount: 0,
-  }
-  mockCategories.push(newCategory)
-  return { data: newCategory }
+  const { data, error } = await supabase
+    .from('categories')
+    .insert({
+      name: categoryData.name,
+      slug: categoryData.slug || categoryData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      description: categoryData.description,
+      color: categoryData.color,
+    })
+    .select()
+    .single()
+
+  if (error) throw error
+  return { data: { _id: data.id, ...categoryData } }
 }
 
 const updateCategory = async (id, categoryData) => {
-  // Mock - replace with real API call
-  const index = mockCategories.findIndex(c => c._id === id)
-  if (index === -1) throw { response: { status: 404 } }
-  mockCategories[index] = { ...mockCategories[index], ...categoryData }
-  return { data: mockCategories[index] }
+  const { error } = await supabase
+    .from('categories')
+    .update({
+      name: categoryData.name,
+      slug: categoryData.slug,
+      description: categoryData.description,
+      color: categoryData.color,
+    })
+    .eq('id', id)
+
+  if (error) throw error
+  return { data: { _id: id, ...categoryData } }
 }
 
 const deleteCategory = async (id) => {
-  // Mock - replace with real API call
-  const index = mockCategories.findIndex(c => c._id === id)
-  if (index === -1) throw { response: { status: 404 } }
-  mockCategories.splice(index, 1)
+  const { error } = await supabase.from('categories').delete().eq('id', id)
+  if (error) throw error
   return { data: { success: true } }
 }
 
-// File Upload
+// File Upload via Cloudinary
 const uploadImage = async (file) => {
-  // Mock - replace with real API call
-  return new Promise((resolve) => {
-    const reader = new FileReader()
-    reader.onload = () => {
-      setTimeout(() => {
-        resolve({
-          data: {
-            url: reader.result,
-            filename: file.name,
-          },
-        })
-      }, 500)
-    }
-    reader.readAsDataURL(file)
-  })
+  const result = await uploadToCloudinary(file)
+  return { data: { url: result.url, filename: file.name } }
 }
 
-// Export default API object
+// Gallery
+const getGalleryImages = async (category = null) => {
+  let query = supabase
+    .from('gallery_images')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (category && category !== 'All') {
+    query = query.eq('category', category)
+  }
+
+  const { data, error } = await query
+  if (error) throw error
+  return { data: data || [] }
+}
+
+// Published blog posts for public pages
+const getPublishedPosts = async () => {
+  const { data, error } = await supabase
+    .from('posts')
+    .select('*, post_categories(categories(*))')
+    .eq('status', 'published')
+    .order('publish_date', { ascending: false })
+
+  if (error) throw error
+
+  return (data || []).map((post) => ({
+    id: post.id,
+    title: post.title,
+    slug: post.slug,
+    excerpt: post.excerpt,
+    content: post.content,
+    category: post.post_categories?.[0]?.categories?.name || 'Uncategorized',
+    author: post.author_name || 'Admin',
+    date: post.publish_date || post.created_at,
+    image: post.featured_image_url,
+  }))
+}
+
 const apiService = {
   login,
   verifyAuth,
+  logout,
   getPosts,
   getPost,
   createPost,
@@ -259,7 +308,8 @@ const apiService = {
   updateCategory,
   deleteCategory,
   uploadImage,
+  getGalleryImages,
+  getPublishedPosts,
 }
 
 export default apiService
-
