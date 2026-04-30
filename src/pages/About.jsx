@@ -15,6 +15,9 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import about from "./../assets/about.jpeg"
+import mrsIfekoya from "./../assets/Mrs Ifekoya.jpeg"
+import yetundeAluko from "./../assets/Yetunde Aluko.jpeg"
+import owonifariPatricia from "./../assets/patricia.jpeg"
 
 const About = () => {
   const values = [
@@ -27,9 +30,9 @@ const About = () => {
   ]
 
   const teamMembers = [
-    { name: 'Dr. Sarah Johnson', role: 'Founder & Executive Director', bio: 'Passionate advocate for women and youth empowerment with over 15 years of experience.', image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&h=400&fit=crop' },
-    { name: 'Michael Adebayo', role: 'Program Director', bio: 'Dedicated to creating sustainable programs that transform communities.', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop' },
-    { name: 'Amina Hassan', role: 'Community Outreach Coordinator', bio: 'Building bridges between the foundation and the communities we serve.', image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop' },
+    { name: 'Mrs Kikelomo Ifekoya', role: 'Founder', bio: 'Visionary leader dedicated to empowering women, youths, and vulnerable individuals across communities.', image: mrsIfekoya },
+    { name: 'Yetunde Aluko', role: 'Financial Secretary', bio: 'Committed to ensuring transparency and accountability in the foundation\'s financial operations.', image: yetundeAluko },
+    { name: 'Owonifari Patricia', role: 'Publicity Secretary', bio: 'Dedicated to promoting the foundation\'s mission and engaging with the community.', image: owonifariPatricia },
   ]
 
   return (
@@ -167,7 +170,7 @@ const About = () => {
               <p className="text-gray-500 max-w-2xl mx-auto">The passionate individuals driving our mission forward</p>
             </div>
           </AnimatedSection>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
             {teamMembers.map((member, index) => (
               <AnimatedSection key={member.name} delay={index * 0.1} direction="up">
                 <div className="bg-white rounded-2xl p-8 text-center shadow-sm hover:shadow-card-hover transition-all duration-500 group border border-gray-100">

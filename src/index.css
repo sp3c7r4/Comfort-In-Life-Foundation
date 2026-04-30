@@ -12,9 +12,10 @@
   }
   
   body {
-    @apply font-body text-gray-800 bg-white antialiased;
+    @apply font-body text-gray-800 antialiased;
     margin: 0;
     padding: 0;
+    background-color: #13362e;
   }
 
   /* Custom Scrollbar */

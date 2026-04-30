@@ -32,11 +32,11 @@ const Navbar = () => {
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled
+        scrolled || isOpen
           ? 'glass shadow-lg py-2'
           : 'py-3'
       }`}
-      style={!scrolled ? { backgroundColor: 'transparent' } : {}}
+      style={!scrolled && !isOpen ? { backgroundColor: 'transparent' } : {}}
     >
       {/* Top accent line */}
       <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, #b79458, #47a5af, #b79458)' }} />

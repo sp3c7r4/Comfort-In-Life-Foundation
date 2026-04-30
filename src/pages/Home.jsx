@@ -41,7 +41,7 @@ import g8 from "./../assets/WhatsApp Image 2026-01-15 at 14.22.50 (1).jpeg"
 
 const heroSlides = [
   { image: hero, title: 'Empowering Lives,\nBuilding Futures', subtitle: 'Working with women and vulnerable individuals to end poverty and ignorance.' },
-  { image: hero2, title: 'Transforming\nCommunities', subtitle: 'Creating lasting change through comprehensive support and education programs.' },
+  { image: hero2, title: 'Transforming\nCommunities', subtitle: 'Creating lasting change through comprehensive support and educative programmes.' },
   { image: hero3, title: 'Investing in\nOur Youth', subtitle: 'Equipping young people with skills and opportunities for a brighter tomorrow.' },
   { image: hero4, title: 'Breaking the\nCycle of Poverty', subtitle: 'Sustainable solutions that address root causes and create real impact.' },
   { image: hero5, title: 'Hope Through\nAction', subtitle: 'Every step forward creates a ripple of change across entire communities.' },
@@ -122,7 +122,6 @@ const Home = () => {
                   transition={{ duration: 0.8, ease: 'easeOut' }}
                 >
                   <div className="flex items-center gap-2 mb-6">
-                    <span className="w-10 h-[2px] bg-gold" />
                     <span className="text-gold text-sm font-semibold tracking-[0.2em] uppercase">Comfort in Light Foundation</span>
                   </div>
                   <h1 className="text-4xl sm:text-5xl md:text-7xl font-heading font-extrabold text-white mb-6 leading-[1.1] whitespace-pre-line">
